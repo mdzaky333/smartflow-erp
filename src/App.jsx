@@ -307,17 +307,59 @@ export default function App() {
     );
   };
 
-  // Staff: Simulate PDF Download
+ // Staff: Generate Valid Real PDF File
   const handleDownloadPDF = (docName) => {
-    const content = `DOKUMEN RESMI SMARTFLOW ERP & SUPPLY CHAIN\nNama Dokumen: ${docName}\nTanggal Cetak: 17 Desember 2026\nStatus: Terverifikasi Digital\n\nTerima kasih telah menggunakan SmartFlow ERP.`;
-    const blob = new Blob([content], { type: 'application/pdf' });
+    const title = `DOKUMEN RESMI SMARTFLOW ERP & SUPPLY CHAIN`;
+    const fileInfo = `Nama Dokumen : ${docName}`;
+    const dateInfo = `Tanggal Cetak: 17 Desember 2026`;
+    const statusInfo = `Status       : TERVERIFIKASI DIGITAL (LOLOS AUDIT)`;
+    const footerInfo = `Dicetak otomatis melalui Sistem SmartFlow ERP.`;
+
+    const stream = [
+      'BT',
+      '/F1 16 Tf 50 760 Td',
+      `(${title}) Tj`,
+      '/F1 11 Tf 0 -30 Td',
+      `(${fileInfo}) Tj`,
+      '0 -20 Td',
+      `(${dateInfo}) Tj`,
+      '0 -20 Td',
+      `(${statusInfo}) Tj`,
+      '0 -40 Td',
+      `(${footerInfo}) Tj`,
+      'ET'
+    ].join('\n');
+
+    const objects = [
+      '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+      '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
+      '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj',
+      `4 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj`,
+      '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj'
+    ];
+
+    let pdf = '%PDF-1.4\n';
+    const offsets = [0];
+    objects.forEach((obj) => {
+      offsets.push(pdf.length);
+      pdf += obj + '\n';
+    });
+
+    const xrefPos = pdf.length;
+    pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+    for (let i = 1; i <= objects.length; i++) {
+      pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+    }
+    pdf += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+
+    const blob = new Blob([pdf], { type: 'application/pdf' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = docName;
     a.click();
     URL.revokeObjectURL(url);
-    triggerToast(`Mengunduh dokumen ${docName}...`);
+    triggerToast(`Dokumen PDF asli ${docName} berhasil diunduh!`);
   };
 
   // Staff Dynamic KPI counts
